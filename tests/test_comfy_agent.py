@@ -263,6 +263,18 @@ class ComfyAgentTest(unittest.TestCase):
         self.assertNotIn("loras", json.dumps(card["inputs"]))
         self.assertEqual(card["needs"]["models"][0]["file"], "model-a.safetensors")
 
+    def test_add_reads_comfy_cli_output_with_a_line_separator_in_a_prompt(self):
+        # ComfyUI's own MiniMax H3 template has a U+2028 in its prompt text, and comfy-cli prints it as it is.
+        prompt = {"4": {"class_type": "CLIPTextEncode", "inputs": {"text": "the music fades ", "clip": ["2", 0]}}}
+        line = json.dumps({"ok": True, "data": {"status": "preview", "prompt": prompt}}, ensure_ascii=False)
+        bin_dir = Path(self.tmp.name) / "bin"
+        bin_dir.mkdir()
+        fake_cli = bin_dir / "comfy"
+        fake_cli.write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.buffer.write({(line + chr(10)).encode()!r})\n")
+        fake_cli.chmod(0o755)
+        with mock.patch.dict(ca.os.environ, {"PATH": f"{bin_dir}{ca.os.pathsep}{ca.os.environ['PATH']}"}):
+            self.assertEqual(ca.convert_with_comfy_cli(Path("workflow.json")), prompt)
+
     def test_small_card_mode_unloads_the_llm_first_and_frees_comfyui_after(self):
         marker = Path(self.tmp.name) / "unloaded"
         ca.S["unload_llm"] = f"{sys.executable} -c \"open('{marker}', 'w')\""
