@@ -64,6 +64,7 @@ with its seed.
 | `wan-i2v` | Animate a picture: a 5 s clip in about 40 s | ComfyUI's Wan 2.2 14B template, 4-step LoRA on |
 | `qwen-edit` | Change a photo with a short request | AusBoss: Qwen Image 2.1 Edit + Realign |
 | `klein-outpaint` | Make a picture bigger past its edges | AusBoss: Klein 9B Outpaint |
+| `h3-i2v` | Animate a picture, with sound: a 5 s clip in about a minute | ComfyUI's MiniMax H3 template, 8-step turbo LoRA on |
 
 Times are from an RTX 5090. Each recipe lists its models and where to download them; `install` does it.
 
