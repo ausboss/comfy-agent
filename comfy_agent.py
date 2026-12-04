@@ -242,6 +242,8 @@ def put(prompt, addr, value):
 
 def coerce(value, kind):
     if kind == "number":
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return value  # a default from the card or a number from MCP; int() would cut 0.6 to 0
         for cast in (int, float):
             try:
                 return cast(value)

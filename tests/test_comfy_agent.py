@@ -263,6 +263,17 @@ class ComfyAgentTest(unittest.TestCase):
         self.assertNotIn("loras", json.dumps(card["inputs"]))
         self.assertEqual(card["needs"]["models"][0]["file"], "model-a.safetensors")
 
+    def test_a_number_with_a_fraction_keeps_it(self):
+        # h3-i2v's megapixels defaults to 0.6, and MCP hands over numbers as they are: neither may become 0.
+        prompt = dict(PROMPT, **{"10": {"class_type": "PrimitiveFloat", "inputs": {"value": 1.0}}})
+        card = dict(CARD, inputs=dict(CARD["inputs"], megapixels={"set": "10.value", "default": 0.6}))
+        (self.recipe_dir / "prompt.json").write_text(json.dumps(prompt))
+        (self.recipe_dir / "card.json").write_text(json.dumps(card))
+        jobs = ca.queue_jobs(self.recipe(), [("prompt", "x")], 1)
+        jobs += ca.queue_jobs(self.recipe(), [("prompt", "x"), ("megapixels", 0.75)], 1)
+        jobs += ca.queue_jobs(self.recipe(), [("prompt", "x"), ("megapixels", "1.5")], 1)
+        self.assertEqual([Fake.prompts[j["id"]]["10"]["inputs"]["value"] for j in jobs], [0.6, 0.75, 1.5])
+
     def test_add_reads_comfy_cli_output_with_a_line_separator_in_a_prompt(self):
         # ComfyUI's own MiniMax H3 template has a U+2028 in its prompt text, and comfy-cli prints it as it is.
         prompt = {"4": {"class_type": "CLIPTextEncode", "inputs": {"text": "the music fades ", "clip": ["2", 0]}}}
