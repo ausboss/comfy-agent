@@ -9,6 +9,7 @@ import unittest
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import comfy_agent as ca  # noqa: E402
@@ -171,6 +172,29 @@ class ComfyAgentTest(unittest.TestCase):
     def test_random_seeds_differ(self):
         jobs = ca.queue_jobs(self.recipe(), [("prompt", "x")], 4)
         self.assertEqual(len({j["seed"] for j in jobs}), 4)
+
+    def test_runs_queued_in_the_same_second_keep_every_result(self):
+        # Three runs of one job each in the same second, then one wait: the way an agent queues a batch with --no-wait.
+        second = ca.dt.datetime(2026, 12, 3, 22, 47, 26)
+        with mock.patch.object(ca, "dt") as clock:
+            clock.datetime.now.return_value = second
+            for prompt in ("a fox", "a cat", "a dog"):
+                ca.cmd_run(ca.argparse.Namespace(recipe=str(self.recipe_dir), values=[f"prompt={prompt}", "seed=5"],
+                                                 count=1, set=None, no_wait=True, send=None, free=False, timeout=10))
+        ca.cmd_wait(ca.argparse.Namespace(send=None, free=False, timeout=10))
+        files = ca.load_state()["last"]
+        self.assertEqual(len(set(files)), 3, files)
+        self.assertEqual(sorted((Path(ca.S["out"]) / "test").iterdir()), sorted(map(Path, files)))
+
+    def test_saving_never_replaces_a_file_that_is_there(self):
+        jobs = ca.queue_jobs(self.recipe(), [("prompt", "x")], 1)
+        ca.wait_jobs(jobs, timeout=10)
+        saved = Path(jobs[0]["files"][0])
+        saved.write_bytes(b"changed since")
+        ca.wait_jobs(jobs, timeout=10)  # collected again, as after a wait that was stopped before it crossed it off
+        self.assertEqual(jobs[0]["files"], [str(saved)])
+        self.assertEqual(saved.read_bytes(), b"changed since")
+        self.assertEqual(list(saved.parent.iterdir()), [saved])
 
     def test_media_is_uploaded_once(self):
         photo = Path(self.tmp.name) / "my photo.png"

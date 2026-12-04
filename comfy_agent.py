@@ -475,6 +475,9 @@ def queue_jobs(recipe, pairs, count=1, raw_sets=()):
 
 
 def save_outputs(entry, job):
+    """Download a finished job's files. Each name is the second its run was queued, the job's number in that run and
+    the first 8 characters of its ComfyUI job id, so runs queued in the same second keep their own files.
+    A file that is already there is never replaced."""
     items, seen = [], set()
     for node_out in (entry.get("outputs") or {}).values():
         for val in node_out.values():
@@ -491,8 +494,9 @@ def save_outputs(entry, job):
         q = urllib.parse.urlencode({"filename": it["filename"], "subfolder": it.get("subfolder", ""),
                                     "type": it.get("type", "output")})
         extra = f"-{i}" if len(keep) > 1 else ""
-        dest = folder / f"{job['stamp']}-{job['n']:02d}{extra}{Path(it['filename']).suffix.lower()}"
-        download(S["url"] + "/view?" + q, dest)
+        dest = folder / f"{job['stamp']}-{job['n']:02d}-{job['id'][:8]}{extra}{Path(it['filename']).suffix.lower()}"
+        if not dest.exists():
+            download(S["url"] + "/view?" + q, dest)
         saved.append(str(dest))
     job["remote"] = keep
     return saved
