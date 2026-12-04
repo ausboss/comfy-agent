@@ -1,0 +1,74 @@
+{
+ "title": "MiniMax H3: animate a picture, with sound",
+ "does": "Turns one picture into a video clip with its own sound (ambience, effects, music), 5 seconds at 24 fps by default, in the picture's shape. On an RTX 5090 an 800x800 clip took about a minute (68 s for the first, which also loads the models, 58 s for the next). It took up to 29 GB of the card and about 42 GB of system RAM, so give it the whole card.",
+ "inputs": {
+  "image": {
+   "set": "114.image",
+   "type": "image",
+   "required": true,
+   "help": "the picture to bring to life; it is the clip's first frame"
+  },
+  "prompt": {
+   "set": "105:104.prompt",
+   "required": true,
+   "help": "what happens, how the camera moves, and what you hear"
+  },
+  "seed": {
+   "set": [
+    "105:15.noise_seed"
+   ],
+   "default": "random",
+   "help": "same seed and settings give the same result"
+  },
+  "seconds": {
+   "set": "105:111.value",
+   "default": 5,
+   "help": "length of the clip, up to 15; it rounds up to the model's frame grid (5 gives 5.17 s)"
+  },
+  "megapixels": {
+   "set": "119.megapixels",
+   "default": 0.6,
+   "help": "size; the clip keeps the picture's shape. 0.6 gives 800x800 for a square picture"
+  },
+  "fast": {
+   "set": "105:126.value",
+   "default": true,
+   "type": "bool",
+   "help": "8-step turbo LoRA; off runs the full 20 steps, slower"
+  }
+ },
+ "tips": [
+  "Write what happens in order, then the camera (slow push in, pan, orbit), then the sound, e.g. 'Audio: wind in the pines, a crackling fire, soft piano.' One action and one camera move fit in 5 seconds.",
+  "The picture stays the first frame, so describe what moves, not what the picture already shows."
+ ],
+ "needs": {
+  "nodes": [],
+  "models": [
+   {
+    "file": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+    "folder": "diffusion_models",
+    "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+   },
+   {
+    "file": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+    "folder": "text_encoders",
+    "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+   },
+   {
+    "file": "minimax_h3_video_vae_fp16.safetensors",
+    "folder": "vae",
+    "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors"
+   },
+   {
+    "file": "minimax_h3_audio_vae_fp32.safetensors",
+    "folder": "vae",
+    "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
+   },
+   {
+    "file": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+    "folder": "loras",
+    "url": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors"
+   }
+  ]
+ }
+}

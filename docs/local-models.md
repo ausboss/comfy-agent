@@ -46,6 +46,36 @@ models:
       -c 32768
 ```
 
+### Qwen4-35B-A3B: less card, more system RAM (tested)
+
+Qwen4-35B-A3B uses about 3B of its 35B weights for each token, so its experts can stay in system RAM
+(llama.cpp's `--cpu-moe`). That way it took 4,960 MiB on the card (about 5 GB), llama-server held 24,293 MiB of
+system RAM (about 24 GB), and it still wrote about 50 tokens a second. It needs a llama.cpp from December 3, 2026 or
+later (Qwen 4 support, #33626).
+
+We ran unsloth's `unsloth/Qwen4-35B-A3B-GGUF`: the UD-Q4_K_M file, the n-gram table from its `engram/` folder
+(the IQ4_NL one, the same table as the quant's own second file) and `mmproj-BF16.gguf`, 36.1 GB to download.
+The entry we ran, for a 16 GB card:
+
+```yaml
+models:
+  qwen4-16g:
+    cmd: >
+      llama-server --host 127.0.0.1 --port ${PORT}
+      -ngl 999 -fa on -np 1 --no-context-shift
+      --cache-type-k q4_0 --cache-type-v q4_0 -b 2048 -ub 512
+      --reasoning-format deepseek --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      -m /path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+      --ple /path/to/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file -ot per_layer_token_embd=CPU
+      --cpu-moe --mmproj /path/to/mmproj-BF16.gguf
+      -c 32768
+```
+
+On a 32 GB card, leave out `--cpu-moe`: everything goes on the card, 23,930 MiB for the model alone.
+
+In pi, use `--thinking low`. pi's default level, medium, gets a 400 error from this model's chat template, which
+takes low, high and xhigh.
+
 ### LM Studio (not tested here)
 
 ```bash
@@ -95,6 +125,18 @@ a 32 GB RTX 5090 with ComfyUI started with `--reserve-vram 17.5`, so ComfyUI had
 
 This was a big card made to act like a small one, and your desktop uses some of a real 16 GB card too. If the
 model fails to load after a picture, lower `-c` to 16384, which saved about 450 MiB in our tests.
+
+The same request with Qwen4-35B-A3B (the entry above, pi 1.8.0 with `--thinking low`, December 4, one run each):
+
+- Taking turns on the 16 GB setup: 78 seconds, 5 model calls, 2 ComfyUI jobs. The most on the card at once was
+  15,226 MiB, ComfyUI rendering.
+- On the whole 32 GB card: 50 seconds.
+- Kept loaded beside ComfyUI instead of taking turns: with `--reserve-vram 17.5` alone the two reached
+  20,304 MiB together, over 16 GB. With ComfyUI's `--vram-headroom 16.5` they stayed at 8,006 MiB, but the night
+  edit took 38.8 seconds instead of 14 to 17. Taking turns is the better deal on 16 GB.
+
+These runs made fewer pictures than the Qwen3.8 one (3 against 6: that one said its first two foxes had two
+heads and redid them), so the times aren't a straight speed test.
 
 ## Things to know
 

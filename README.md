@@ -2,6 +2,14 @@
 
 Let any AI agent make pictures and videos with your ComfyUI, from plain English.
 
+**Watch the video:** [I let Claude Code run my ComfyUI. Here's how to set it up (Codex and offline too)](EP16-VIDEO-LINK)
+<!-- EP16-VIDEO-LINK: put the Ep16 YouTube link here once it's up -->
+
+![Claude Code gets one sentence, makes three cabin pictures with ComfyUI, picks the best one and turns it into a short video](docs/run.webp)
+
+*One sentence to Claude Code: it made three pictures with Z-Image Turbo, picked the best one and turned it into a
+clip with Wan 2.2. The real run on an RTX 5090, sped up.*
+
 > "Make me four pictures of a cabin in the snow, turn the best one into a video, and send them to my phone."
 
 Claude Code, Codex, pi, OpenClaw, Cursor, or a small local model: they all can run a command, so they all can
@@ -9,6 +17,39 @@ use this. It's one Python file with no dependencies, a short instruction file fo
 your workflows, each converted once into a form an agent can use without reading the whole graph.
 
 **AI agents: read [SKILL.md](SKILL.md) and follow it.**
+
+## What you need
+
+- **ComfyUI, running.** The kit talks to it at `http://127.0.0.1:8188`. For another address:
+  `python3 comfy_agent.py config url=http://HOST:PORT`. We tested ComfyUI 0.45.3.
+- **Python 3.** The kit is one file with no dependencies. The tests pass on Python 3.10 and 3.14.
+- **An agent that can run commands.** What we tested, and what each one costs
+  ([Claude Code setup](https://code.claude.com/docs/en/setup) and [ChatGPT pricing](https://learn.chatgpt.com/docs/pricing),
+  read Dec 4, 2026):
+
+  | Agent | Tested here | Plan |
+  |---|---|---|
+  | Claude Code | yes | A Claude Pro, Max, Ultra, Team or Enterprise plan, or a Console (API) account. The free plan doesn't include it. |
+  | Codex | yes: the CLI, and the ChatGPT app through MCP | In ChatGPT Free, Go, Plus, Pro, Business, Edu and Enterprise. Free and Go get it in the ChatGPT desktop app (still rolling out); the CLI is listed from Plus up, or with an API key. |
+  | pi with a local model | yes | Free. pi is open source and the model runs on your own card. |
+  | OpenClaw, Cursor | not yet | They can run commands, so they should work. |
+
+  Codex runs commands with the network off unless you allow it, and reaching your own ComfyUI counts. In the
+  ChatGPT app, OK it when it asks. For the CLI, add `-c sandbox_workspace_write.network_access=true` (we ran
+  `codex exec -s workspace-write` with it). Without it, `doctor` says ComfyUI is not answering.
+- **A graphics card that runs your workflows.** Every time in this README is from one RTX 5090 (32 GB). The
+  MiniMax H3 recipe took up to 29 GB of it, and about 42 GB of system RAM.
+- **For the free local route**, the model shares the card with ComfyUI
+  ([docs/local-models.md](docs/local-models.md)):
+  - 32 GB: Qwen3.8 27B at 3-bit (about 19 GB with a 131K context) fits beside most image workflows.
+  - 16 GB: Qwen3.8 27B at 3-bit, taking turns with ComfyUI. The kit takes the model off the card before each
+    render; the most on the card at once was 15,976 MiB.
+  - 16 GB: Qwen4-35B-A3B with its experts in system RAM. About 5 GB on the card, but about 24 GB of system RAM.
+  - Both 16 GB numbers come from the 5090 with ComfyUI held to about 16 GB, not a real 16 GB card, and your
+    desktop takes some of a real one.
+
+**Tested on Linux only:** one PC with an RTX 5090 and ComfyUI 0.45.3. Windows and macOS are untested; we haven't
+run the kit there yet.
 
 ## Quick start
 
@@ -64,6 +105,7 @@ with its seed.
 | `wan-i2v` | Animate a picture: a 5 s clip in about 40 s | ComfyUI's Wan 2.2 14B template, 4-step LoRA on |
 | `qwen-edit` | Change a photo with a short request | AusBoss: Qwen Image 2.1 Edit + Realign |
 | `klein-outpaint` | Make a picture bigger past its edges | AusBoss: Klein 9B Outpaint |
+| `h3-i2v` | Animate a picture, with sound: a 5 s clip in about a minute | ComfyUI's MiniMax H3 template, 8-step turbo LoRA on |
 
 Times are from an RTX 5090. Each recipe lists its models and where to download them; `install` does it.
 

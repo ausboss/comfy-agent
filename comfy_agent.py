@@ -242,6 +242,8 @@ def put(prompt, addr, value):
 
 def coerce(value, kind):
     if kind == "number":
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return value  # a default from the card or a number from MCP; int() would cut 0.6 to 0
         for cast in (int, float):
             try:
                 return cast(value)
@@ -1015,7 +1017,7 @@ def convert_with_comfy_cli(path):
     r = subprocess.run(["comfy", "--json", "run", "--workflow", str(path), "--print-prompt", "--where", "local",
                         "--host", u.hostname or "127.0.0.1", "--port", str(u.port or 8188)],
                        capture_output=True, text=True, timeout=300)
-    for line in r.stdout.splitlines():
+    for line in r.stdout.split("\n"):  # not splitlines(): it also splits on U+2028 inside a prompt's text
         try:
             msg = json.loads(line)
         except ValueError:
